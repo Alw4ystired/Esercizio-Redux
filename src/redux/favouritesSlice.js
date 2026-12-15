@@ -18,3 +18,11 @@ const favouritesSlice = createSlice({
 
 export const { addFavourite, removeFavourite } = favouritesSlice.actions;
 export default favouritesSlice.reducer;
+
+// thunk: action creator che ritorna una FUNZIONE invece di un oggetto
+// getState legge lo store e decide quale azione dispatchare (come addToCartLimit a lezione)
+export const toggleFavourite = (job) => (dispatch, getState) => {
+    const isFav = getState().favourites.content.some((fav) => fav._id === job._id);
+    if (isFav) dispatch(removeFavourite(job._id));
+    else dispatch(addFavourite(job));
+};

@@ -1,37 +1,26 @@
 import { useState } from 'react';
 import { Form, Spinner, Alert, CloseButton } from 'react-bootstrap';
+import { useSelector, useDispatch } from 'react-redux';
 import JobList from './JobList';
-
-const API_URL = 'https://strive-benchmark.herokuapp.com/api/jobs?search=';
+import { fetchJobs, clearJobs } from '../redux/jobSlice';
 
 const SearchBar = () => {
-    const [query, setQuery] = useState('');
-    const [jobs, setJobs] = useState([]);
-    const [isLoading, setIsLoading] = useState(false);
-    const [error, setError] = useState(null);
+    const dispatch = useDispatch();
+    // risultati, caricamento ed errore vivono nello store, non nel componente
+    const { results, query: lastQuery, isLoading, fetchError } = useSelector((state) => state.jobs);
+    // il testo dell'input resta stato locale, parte dall'ultima ricerca salvata
+    const [query, setQuery] = useState(lastQuery);
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = (e) => {
         e.preventDefault();
         if (!query.trim()) return;
-        setIsLoading(true);
-        setError(null);
-        try {
-            const response = await fetch(API_URL + encodeURIComponent(query) + '&limit=20');
-            if (!response.ok) throw new Error('Errore nel recupero delle offerte');
-            const { data } = await response.json();
-            setJobs(data);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setIsLoading(false);
-        }
+        dispatch(fetchJobs(query.trim())); // dispatch dell'action creator asincrono
     };
 
-    // la X svuota il campo e anche i risultati
+    // la X svuota il campo e, tramite il reducer, anche i risultati
     const clearSearch = () => {
         setQuery('');
-        setJobs([]);
-        setError(null);
+        dispatch(clearJobs());
     };
 
     return (
@@ -61,8 +50,17 @@ const SearchBar = () => {
                     <Spinner animation='border' variant='danger' />
                 </div>
             )}
-            {error && <Alert variant='danger' className='mt-3'>{error}</Alert>}
-            {!isLoading && jobs.length > 0 && <JobList jobs={jobs} />}
+            {fetchError && (
+                <Alert variant='danger' className='mt-3'>
+                    Errore nel recupero delle offerte: {fetchError}
+                </Alert>
+            )}
+            {!isLoading && !fetchError && lastQuery && results.length === 0 && (
+                <Alert variant='secondary' className='mt-3'>
+                    Nessuna offerta trovata per "{lastQuery}"
+                </Alert>
+            )}
+            {!isLoading && results.length > 0 && <JobList jobs={results} />}
         </>
     );
 };

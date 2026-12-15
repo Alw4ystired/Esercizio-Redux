@@ -2,8 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router';
 import { Spinner, Alert } from 'react-bootstrap';
 import JobList from './JobList';
-
-const API_URL = 'https://strive-benchmark.herokuapp.com/api/jobs?company=';
+import { API_URL } from '../api';
 
 const CompanyPage = () => {
 	const { companyName } = useParams();
@@ -17,7 +16,7 @@ const CompanyPage = () => {
 			setIsLoading(true);
 			setError(null);
 			try {
-				const response = await fetch(API_URL + encodeURIComponent(companyName));
+				const response = await fetch(`${API_URL}?company=${encodeURIComponent(companyName)}`);
 				if (!response.ok) throw new Error('Errore nel recupero delle offerte');
 				const { data } = await response.json();
 				setJobs(data);
